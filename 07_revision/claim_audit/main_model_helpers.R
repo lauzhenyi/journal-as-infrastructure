@@ -1,4 +1,4 @@
-# Shared helpers for the second-round revision scripts in claim_audit.
+# Shared helpers for the additional revision scripts in claim_audit.
 # fit_main() reproduces the "context_controls" specification of
 # source_code/03_main_analysis/03_02_estimate_topic_year_models.R
 # (fepois, offset log possible pairs, FE panel_id + topic_id^pair_type +

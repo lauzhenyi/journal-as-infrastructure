@@ -275,13 +275,13 @@ There is no figure for comments 9, 20, 24, or 30 in this renderer. Comment 28
 uses the plot of the two citation rates in Figure S30.
 
 
-## Second-round revision analyses (2026-12-03)
+## Additional revision analyses (December 2026)
 
 Run each script from the project root. Paths to the archived DuckDB and the OpenAlex snapshot are set at the top of each script, and intermediate tables go to a scratch DuckDB. The build scripts (`build_*`, `count_*`) must run before the matching `estimate_*` script. `estimate_pair_within_subfield.R` takes the specification name as its argument and loads all 88 million pairs, so it needs a machine with about 90 GB of memory.
 
 | Script | Purpose |
 |---|---|
-| `source_code/07_revision/claim_audit/main_model_helpers.R` | shared helpers for the second-round revision scripts |
+| `source_code/07_revision/claim_audit/main_model_helpers.R` | shared helpers for the additional revision scripts |
 | `source_code/07_revision/claim_audit/build_unbiased_effj.py` | R1 C13, unbiased concentration estimator of EffJ |
 | `source_code/07_revision/claim_audit/estimate_unbiased_effj.R` | R1 C13, main subfield-year model with corrected EffJ (Appendix F) |
 | `source_code/07_revision/claim_audit/estimate_pair_within_subfield.R` | R1 C15, paper-pair model within subfields and decomposition from the main specification (Appendix H, Table S10) |
