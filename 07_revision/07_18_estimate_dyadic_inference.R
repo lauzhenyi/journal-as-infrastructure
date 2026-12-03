@@ -1,4 +1,9 @@
 #!/usr/bin/env Rscript
+# SUPERSEDED: retained for provenance only. Its output
+# (revision/analysis/dyadic_inference_results.csv) is not the source of the
+# reported response item 23 numbers; those come from
+# claim_audit/estimate_pair_inference_and_strata.R and
+# claim_audit/estimate_main_dyadic_covariance.py (see README.md).
 # Allow a paper to induce dependence in either endpoint role, plus topic dependence.
 suppressPackageStartupMessages({library(arrow);library(data.table);library(fixest);library(splines)})
 setFixest_nthreads(3)

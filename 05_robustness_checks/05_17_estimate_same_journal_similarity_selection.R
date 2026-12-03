@@ -9,7 +9,10 @@ suppressPackageStartupMessages({
   library(splines)
 })
 
-setFixest_nthreads(8)
+setFixest_nthreads(4)
+setDTthreads(4)
+arrow::set_cpu_count(4L)
+source("revision/analysis/claim_audit/read_pair_sample.R")
 
 input_path <-
   "results/direct_outcome_gap/pair_level_boundary_pairs.parquet"
@@ -22,14 +25,6 @@ descriptive_output_path <- file.path(
   output_directory,
   "same_journal_similarity_selection_descriptives.csv"
 )
-
-data <- as.data.table(read_parquet(input_path))
-data[, later_publication_year := as.character(as.integer(format(later_date, "%Y")))]
-data[, focal_publication_year := as.character(focal_publication_year)]
-data[, focal_work_id := as.character(focal_work_id)]
-data[, focal_topic_id := as.character(focal_topic_id)]
-data[, focal_text_cluster_id := as.character(focal_text_cluster_id)]
-data[, log_date_distance := log1p(publication_date_distance_days)]
 
 outcomes <- c("cosine_similarity", "bibliographic_coupling_cosine")
 universes <- c("full", "scimago")
@@ -63,32 +58,22 @@ extract_term <- function(model, term_candidates) {
 }
 
 
-prepare_weights <- function(input_data, weighting, same_journal_only = FALSE) {
-  subset_data <- copy(input_data)
-  if (same_journal_only) {
-    subset_data <- subset_data[same_journal == 1L]
-  }
+prepare_weights <- function(subset_data, weighting) {
   if (weighting == "family_weighted") {
     subset_data[, analysis_weight := 1 / .N, by = focal_work_id]
   } else {
     subset_data[, analysis_weight := 1.0]
   }
-  subset_data
 }
 
 
 fit_within_family_gap <- function(
-  input_data,
+  subset_data,
   universe_name,
   exposure_name,
   outcome_name,
   weighting
 ) {
-  subset_data <- prepare_weights(
-    input_data[universe == universe_name],
-    weighting,
-    same_journal_only = FALSE
-  )
   formula <- as.formula(paste0(
     outcome_name,
     " ~ same_journal + same_journal:", exposure_name,
@@ -101,6 +86,8 @@ fit_within_family_gap <- function(
     weights = ~analysis_weight,
     vcov = as.formula(paste0("~", cluster_variable(exposure_name))),
     fixef.rm = "none",
+    mem.clean = TRUE,
+    lean = TRUE,
     notes = FALSE
   )
   extracted <- extract_term(
@@ -136,17 +123,12 @@ fit_within_family_gap <- function(
 
 
 fit_same_journal_slope <- function(
-  input_data,
+  subset_data,
   universe_name,
   exposure_name,
   outcome_name,
   weighting
 ) {
-  subset_data <- prepare_weights(
-    input_data[universe == universe_name],
-    weighting,
-    same_journal_only = TRUE
-  )
   formula <- as.formula(paste0(
     outcome_name,
     " ~ ", exposure_name,
@@ -160,6 +142,8 @@ fit_same_journal_slope <- function(
     weights = ~analysis_weight,
     vcov = as.formula(paste0("~", cluster_variable(exposure_name))),
     fixef.rm = "none",
+    mem.clean = TRUE,
+    lean = TRUE,
     notes = FALSE
   )
   extracted <- extract_term(model, exposure_name)
@@ -192,44 +176,27 @@ fit_same_journal_slope <- function(
 
 
 results <- list()
-result_index <- 1L
+descriptive_tables <- list()
 for (universe_name in universes) {
-  for (exposure_name in exposures) {
-    for (outcome_name in outcomes) {
-      for (weighting in weighting_schemes) {
-        results[[result_index]] <- fit_within_family_gap(
-          data,
-          universe_name,
-          exposure_name,
-          outcome_name,
-          weighting
-        )
-        result_index <- result_index + 1L
-        results[[result_index]] <- fit_same_journal_slope(
-          data,
-          universe_name,
-          exposure_name,
-          outcome_name,
-          weighting
-        )
-        result_index <- result_index + 1L
+  message("Reading citation opportunities for ", universe_name)
+  data <- read_pair_sample(universe_name, input_path, columns = c(
+    "focal_work_id", "focal_topic_id", "focal_text_cluster_id", "focal_publication_year",
+    "analytic_field", "later_date", "publication_date_distance_days", "same_journal", outcomes, exposures))
+  data[, `:=`(later_publication_year = year(later_date),
+              log_date_distance = log1p(publication_date_distance_days))]
+  data[, c("later_date", "publication_date_distance_days") := NULL]
+  for (weighting in weighting_schemes) {
+    prepare_weights(data, weighting)
+    for (exposure_name in exposures) {
+      for (outcome_name in outcomes) {
+        message(universe_name, " | Within-family gap | ", exposure_name, " | ", outcome_name, " | ", weighting)
+        results[[length(results) + 1L]] <- fit_within_family_gap(data, universe_name, exposure_name, outcome_name, weighting)
       }
     }
   }
-}
-
-result_table <- rbindlist(results, fill = TRUE)
-setorder(result_table, test, universe, exposure, outcome, weighting)
-fwrite(result_table, model_output_path)
-print(result_table)
-
-descriptive_tables <- list()
-descriptive_index <- 1L
-for (universe_name in universes) {
+  data[, analysis_weight := NULL]
   for (exposure_name in exposures) {
-    subset_data <- copy(data[universe == universe_name])
-    subset_data[, exposure_label := exposure_name]
-    subset_data[, effj_quartile := cut(
+    data[, effj_quartile := cut(
       get(exposure_name),
       breaks = unique(quantile(
         get(exposure_name),
@@ -239,7 +206,7 @@ for (universe_name in universes) {
       include.lowest = TRUE,
       labels = FALSE
     )]
-    descriptive_tables[[descriptive_index]] <- subset_data[
+    summary <- data[
       !is.na(effj_quartile),
       .(
         pairs = .N,
@@ -248,16 +215,31 @@ for (universe_name in universes) {
         mean_cosine_similarity = mean(cosine_similarity),
         mean_bibliographic_coupling = mean(bibliographic_coupling_cosine)
       ),
-      by = .(
-        universe,
-        exposure = exposure_label,
-        effj_quartile,
-        boundary = fifelse(same_journal == 1L, "same_journal", "cross_journal")
-      )
+      by = .(effj_quartile, boundary = fifelse(same_journal == 1L, "same_journal", "cross_journal"))
     ]
-    descriptive_index <- descriptive_index + 1L
+    summary[, `:=`(universe = universe_name, exposure = exposure_name)]
+    setcolorder(summary, c("universe", "exposure", "effj_quartile", "boundary"))
+    descriptive_tables[[length(descriptive_tables) + 1L]] <- summary
   }
+  data[, effj_quartile := NULL]
+  data <- data[same_journal == 1L]
+  gc()
+  for (weighting in weighting_schemes) {
+    prepare_weights(data, weighting)
+    for (exposure_name in exposures) {
+      for (outcome_name in outcomes) {
+        message(universe_name, " | Same-journal slope | ", exposure_name, " | ", outcome_name, " | ", weighting)
+        results[[length(results) + 1L]] <- fit_same_journal_slope(data, universe_name, exposure_name, outcome_name, weighting)
+      }
+    }
+  }
+  rm(data); gc()
 }
+
+result_table <- rbindlist(results, fill = TRUE)
+setorder(result_table, test, universe, exposure, outcome, weighting)
+fwrite(result_table, model_output_path)
+print(result_table)
 
 descriptive_table <- rbindlist(descriptive_tables, fill = TRUE)
 setorder(descriptive_table, universe, exposure, effj_quartile, boundary)

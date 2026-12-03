@@ -1,5 +1,9 @@
 # Source Code
 
+The README in `07_revision/` maps scripts to the 32 Analysis rows in the
+revision response and gives the execution commands. Results are in `revision/analysis/`;
+the sole revision results report is `revision/revision_results.pdf`.
+
 This directory contains the research source code used to collect and prepare
 the data, estimate the main models, run the appendix analyses, and produce the
 reported figures and tables for the journal-structure study.
@@ -13,7 +17,7 @@ command-line project-root argument has been added for a portable release.
 ## Numbering convention
 
 Files use `SS_NN_action.ext`, where `SS` is the stage and `NN` is the order
-within that stage. Run stages from `01` through `06`. Within a stage, data
+within that stage. Run stages from `01` through `07`. Within a stage, data
 builders normally precede estimators, and estimators precede renderers.
 
 | Stage | Research step | Main contents |
@@ -24,6 +28,7 @@ builders normally precede estimators, and estimators precede renderers.
 | `04` | Later uptake | Early cross-journal share, later citations, and joint models |
 | `05` | Appendix analyses | Alternative classifications, pair controls, placebo tests, and sensitivities |
 | `06` | Reporting | Sample tables, audits, and manuscript figure rendering |
+| `07` | Revision | Numbered revision analyses, figures, and validation |
 
 ## Directory order
 
@@ -34,6 +39,7 @@ builders normally precede estimators, and estimators precede renderers.
 04_later_citations/     Later citations to intermediate papers
 05_robustness_checks/   Alternative explanations and sensitivity analyses
 06_figure_and_reporting/ Descriptives, audits, and figure rendering
+07_revision/             Revision analyses in one numbered folder
 ```
 
 ## 01. Data acquisition and shared preprocessing
@@ -89,7 +95,9 @@ analysis files are not inputs to this study and are therefore not included.
 ## 02. Prepared analysis database
 
 Set `JOURNAL_STRUCTURE_DATABASE` for files that support a database-path
-override. Other copied files retain the original absolute path.
+override, including `02_09`, `02_10`, and `03_01`. In `02_09` and `03_01` the
+default is the archived DuckDB location used by the stage 07 builders. Other
+copied files (`02_01`-`02_08`, `03_05`) retain the original absolute path.
 
 ### `02_01_prepare_scimago_roster.py`
 
@@ -175,7 +183,7 @@ recovered from the original Codex session patch records. They preserve the
 contents of the temporary scripts used to create the archived DuckDB tables.
 `02_03`, `02_08`, and `02_09` retain only the table-building sections used by
 the numbered analyses; unrelated branches from their original source files
-are not included. `ORIGIN_MANIFEST.csv` records the source of each file.
+are not included.
 
 ## 03. Main analysis
 
@@ -280,6 +288,24 @@ The change-based and lead-placebo checks are numbered `05_16` and `05_25`.
 The current main later-uptake result is produced by `04_05`. The boundary-level
 later-citation outcome used in the joint pathway is produced by `04_02`.
 
+The reported +2.24% later-uptake estimate (95% CI 2.10% to 2.38%; 773,760
+families) is the `04_05` row with `universe = full`, `cohort = 2015-2021`,
+`analytic_field = pooled`, and `specification = Total early ties and
+cross-versus-within opportunities`. The archived numbers were written by an
+earlier script, `manuscript/20260913_JASIST_journal_structure/estimate_later_uptake_0913.R`
+in the parent project, to `later_uptake_estimates_0913.csv` in the same folder.
+Within this release, step (a) of
+`07_revision/claim_audit/estimate_later_uptake_without_author_effects.R`
+refits that model on the rebuilt panel and writes the same estimate (+2.238%,
+773,760 lineages) to `revision/analysis/claim_audit/r2_c24_later_uptake_models.csv`. That script fits the
+same model as the `04_05` "Total early ties and cross-versus-within
+opportunities" specification (same formula, offset, fixed effects,
+corresponding-author and topic clustering, singleton removal, and samples for
+the pooled, complete 2015-2020, SCImago, and field-specific rows); `04_05` adds
+the "Total early ties" specification and baseline-rate columns. The `04_05`
+output file `later_uptake_cross_share_results.csv` has not been regenerated in
+the archive.
+
 ## 05. Robustness checks
 
 ### Alternative topics built from titles and abstracts
@@ -350,7 +376,7 @@ names.
     corresponding-author models.
 
 The four files were reconstructed from the primary 2-20 scripts. The build and
-validation status is documented in `REPRODUCTION_STATUS.md` and
+validation status is documented in
 `results/direct_outcome_gap/FIGURE_S4_REPRODUCIBILITY.md` in the parent
 project.
 
@@ -379,6 +405,10 @@ project.
     feasibility and selection diagnostic: journal pairs that cannot identify a
     fixed effect remove about 53% of the direct-pair sample, leaving a highly
     selected subset rather than the target population of the main analysis.
+
+The five-publisher exclusion analysis is not part of this release and is not
+reported in the manuscript. The only publisher restriction reported is the MDPI
+exclusion built in `07_revision/07_07_build_journal_sensitivity_panels.py`.
 
 ## 06. Descriptives, audits, and figures
 
@@ -421,8 +451,7 @@ project.
 Large input data and generated result files are not included in this source
 directory. Their expected locations are documented in the individual scripts.
 
-`REPRODUCTION_STATUS.md` records the current Figure S4 validation status. The
-source collection now includes the no-upper-limit panel and estimation
+The source collection now includes the no-upper-limit panel and estimation
 variants; the remaining check is to rerun them when the prepared DuckDB is
 mounted and compare their outputs with the archived result CSV files.
 

@@ -20,7 +20,7 @@ set.seed(20260830)
 
 result_dir <- "results/direct_outcome_gap"
 data_dir <- file.path(result_dir, "main_figure_data")
-figure_dir <- file.path(result_dir, "figures", "main")
+figure_dir <- Sys.getenv("JASIST_FIGURE_DIRECTORY", file.path(result_dir, "figures", "main"))
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 
 font_family <- "Arial"
@@ -33,13 +33,13 @@ orange <- "#D55E00"
 green <- "#009E73"
 
 field_order <- c(
-  "Biology", "Chemistry", "Geology", "Materials science", "Medicine", "Physics"
+  "Biology", "Chemistry", "Geology", "Materials Science", "Medicine", "Physics"
 )
 field_colors <- c(
   "Biology" = "#009E73",
   "Chemistry" = "#E69F00",
   "Geology" = "#8C6D31",
-  "Materials science" = "#CC79A7",
+  "Materials Science" = "#CC79A7",
   "Medicine" = "#0072B2",
   "Physics" = "#6A51A3"
 )
@@ -50,7 +50,7 @@ clean_field <- function(x) {
     biology = "Biology",
     chemistry = "Chemistry",
     geology = "Geology",
-    materials_science = "Materials science",
+    materials_science = "Materials Science",
     medicine = "Medicine",
     physics = "Physics",
     pooled = "Pooled"
@@ -91,9 +91,9 @@ tag_theme <- theme(
 
 tag_theme_figure2 <- theme(
   plot.tag = element_text(
-    family = font_family, size = 8.45, face = "bold", hjust = 1
+    family = font_family, size = 8.45, face = "bold", hjust = 0, vjust = 1
   ),
-  plot.tag.position = c(0.018, 1)
+  plot.tag.position = c(0, 1)
 )
 
 save_main <- function(plot, stem, height_mm, width_mm = 183) {
@@ -283,76 +283,81 @@ p1a <- ggplot() +
   theme(plot.margin = margin(2, 4, 2, 0))
 
 # Figure 1a: full-width sample construction and follow-on-paper definition.
+# Counts are the 2016-2023 citation-exchange population in Appendix Table S1
+# (revision/analysis/claim_audit/r2_s1_main_population_counts.csv,
+# scope main_panel_cells, row total).
+timeline_example <- function(offset, included) {
+  colour_points <- if (included) blue else grey
+  band_edges <- offset + c(1.40, 3.73, 6.07, 8.40)
+  band_centres <- offset + c(2.565, 4.90, 7.235)
+  follow_x <- offset + c(3.05, 5.05, 7.25)
+  follow_y <- c(2.46, 1.93, 2.38)
+  layers <- list(
+    annotate("point", x = offset + 1.80, y = 2.18, shape = 22, size = 4.9,
+             fill = ink, colour = ink),
+    annotate("text", x = offset + 1.80, y = 2.18, label = "P0",
+             family = font_family, fontface = "bold", size = 2.05, colour = "white"),
+    annotate("point", x = follow_x, y = follow_y,
+             shape = 16, size = 1.95, colour = colour_points),
+    annotate("segment", x = offset + 1.40, xend = offset + 8.40, y = 0.82, yend = 0.82,
+             colour = ink, linewidth = 0.42),
+    annotate("segment", x = band_edges, xend = band_edges, y = 0.73, yend = 0.91,
+             colour = ink, linewidth = 0.38),
+    annotate("text", x = band_centres, y = 0.50,
+             label = c("year y", "year y+1", "year y+2"),
+             family = font_family, size = 2.30)
+  )
+  if (included) {
+    layers <- c(layers, list(
+      annotate("segment", x = follow_x - 0.10, y = follow_y, xend = offset + 1.98,
+               yend = 2.18,
+               arrow = arrow(length = unit(1.0, "mm"), type = "closed"),
+               colour = blue, linewidth = 0.58)
+    ))
+  }
+  layers
+}
+
 p1a_sample <- ggplot() +
-  annotate("text", x = 0.35, y = 5.72, label = "Study population",
+  annotate("text", x = 0.35, y = 6.62, label = "Study population (focal years 2016–2023)",
            hjust = 0, family = font_family, fontface = "bold", size = 3.45) +
-  annotate("text", x = c(2.10, 7.90, 13.90), y = 5.12,
-           label = c("9,638,405", "8,417,036", "4,469,511"),
+  annotate("text", x = c(2.30, 8.10, 14.40), y = 5.85,
+           label = c("8,768,550", "7,688,063", "4,095,188"),
            family = font_family, fontface = "bold", size = 4.20) +
-  annotate("text", x = c(2.10, 7.90, 13.90), y = 4.52,
+  annotate("text", x = c(2.30, 8.10, 14.40), y = 5.42,
            label = c(
-             "Journal articles\nsix fields, 2015-2023",
-             "Author + institution\nidentified",
-             "Papers with 2-20 follow-on papers within 3 years\nare included in the analysis"
-           ), family = font_family, size = 2.60, lineheight = 0.93) +
-  annotate("segment", x = c(3.75, 9.55), xend = c(5.65, 11.60),
-           y = 5.10, yend = 5.10,
+             "Eligible journal articles\nin six fields",
+             "With author–institution\nassignment",
+             "Lineages with 2–20 follow-on papers\nin years y to y+2"
+           ), vjust = 1, family = font_family, size = 2.60, lineheight = 0.93) +
+  annotate("segment", x = c(4.15, 9.95), xend = c(6.15, 11.75),
+           y = 5.85, yend = 5.85,
            arrow = arrow(length = unit(1.5, "mm"), type = "closed"),
            colour = ink, linewidth = 0.55) +
-  annotate("segment", x = 0.35, xend = 19.65, y = 3.95, yend = 3.95,
+  annotate("segment", x = 0.35, xend = 19.65, y = 4.45, yend = 4.45,
            colour = light_grey, linewidth = 0.45) +
-  annotate("text", x = 0.35, y = 3.65,
-           label = "A follow-on paper is a later paper that directly cites P0 within 3 years",
-           hjust = 0, family = font_family, fontface = "bold", size = 3.15) +
+  annotate("text", x = 0.35, y = 4.08,
+           label = "A follow-on paper is a later paper that directly cites focal paper P0 in calendar years y to y+2 (y = focal year)",
+           hjust = 0, family = font_family, fontface = "bold", size = 3.00) +
 
   # Included case with citation arrows and a separate time axis.
-  annotate("text", x = 5.00, y = 3.15, label = "Included",
+  annotate("text", x = 4.90, y = 3.35, label = "Included",
            family = font_family, fontface = "bold", size = 3.00, colour = blue) +
-  annotate("point", x = 1.80, y = 2.18, shape = 22, size = 3.7,
-           fill = ink, colour = ink) +
-  annotate("text", x = 1.80, y = 2.18, label = "P0",
-           family = font_family, fontface = "bold", size = 2.05, colour = "white") +
-  annotate("point", x = c(4.00, 6.00, 8.00), y = c(2.46, 1.93, 2.38),
-           shape = 16, size = 1.95, colour = blue) +
-  annotate("segment", x = c(3.91, 5.91, 7.91),
-           y = c(2.45, 1.94, 2.37), xend = 1.92, yend = 2.18,
-           arrow = arrow(length = unit(1.0, "mm"), type = "closed"),
-           colour = blue, linewidth = 0.58) +
-  annotate("text", x = 5.00, y = 1.45,
-           label = "3 follow-on papers; P0 is included",
+  timeline_example(0, TRUE) +
+  annotate("text", x = 4.90, y = 1.45,
+           label = "3 follow-on papers: lineage is included",
            family = font_family, size = 2.45) +
-  annotate("segment", x = 1.80, xend = 8.40, y = 0.82, yend = 0.82,
-           colour = ink, linewidth = 0.42) +
-  annotate("segment", x = c(1.80, 4.00, 6.20, 8.40),
-           xend = c(1.80, 4.00, 6.20, 8.40), y = 0.73, yend = 0.91,
-           colour = ink, linewidth = 0.38) +
-  annotate("text", x = c(1.80, 4.00, 6.20, 8.40), y = 0.48,
-           label = c("P0", "year 1", "year 2", "year 3"),
-           family = font_family, size = 2.20) +
 
   # Excluded case with no citation arrows and a separate time axis.
-  annotate("segment", x = 10.00, xend = 10.00, y = 0.38, yend = 3.28,
+  annotate("segment", x = 10.00, xend = 10.00, y = 0.38, yend = 3.50,
            colour = light_grey, linewidth = 0.45) +
-  annotate("text", x = 15.00, y = 3.15, label = "Not included",
+  annotate("text", x = 14.90, y = 3.35, label = "Not included",
            family = font_family, fontface = "bold", size = 3.00, colour = dark_grey) +
-  annotate("point", x = 11.80, y = 2.18, shape = 22, size = 3.7,
-           fill = ink, colour = ink) +
-  annotate("text", x = 11.80, y = 2.18, label = "P0",
-           family = font_family, fontface = "bold", size = 2.05, colour = "white") +
-  annotate("point", x = c(14.00, 16.00, 18.00), y = c(2.46, 1.93, 2.38),
-           shape = 16, size = 1.90, colour = grey) +
-  annotate("text", x = 15.00, y = 1.45,
-           label = "0 follow-on papers; P0 is not included",
+  timeline_example(10, FALSE) +
+  annotate("text", x = 14.90, y = 1.45,
+           label = "0 follow-on papers: not included",
            family = font_family, size = 2.45) +
-  annotate("segment", x = 11.80, xend = 18.40, y = 0.82, yend = 0.82,
-           colour = ink, linewidth = 0.42) +
-  annotate("segment", x = c(11.80, 14.00, 16.20, 18.40),
-           xend = c(11.80, 14.00, 16.20, 18.40), y = 0.73, yend = 0.91,
-           colour = ink, linewidth = 0.38) +
-  annotate("text", x = c(11.80, 14.00, 16.20, 18.40), y = 0.48,
-           label = c("P0", "year 1", "year 2", "year 3"),
-           family = font_family, size = 2.20) +
-  coord_cartesian(xlim = c(0.15, 19.85), ylim = c(0.28, 5.90), clip = "off") +
+  coord_cartesian(xlim = c(0.15, 19.85), ylim = c(0.28, 6.80), clip = "off") +
   theme_void(base_family = font_family) +
   theme(plot.margin = margin(2, 4, 2, 0))
 
@@ -365,50 +370,57 @@ highlight_topics <- topic_medians %>%
   slice_min(order_by = nchar(topic_name), n = 1, with_ties = FALSE) %>%
   ungroup() %>%
   mutate(
-    label_x = if_else(example_decile == 3, 0.08, 1.92),
-    leader_start = if_else(example_decile == 3, 0.53, 1.04),
-    leader_end = if_else(example_decile == 3, 0.96, 1.47),
-    label_hjust = if_else(example_decile == 3, 0, 1),
-    label = paste0(str_wrap(topic_name, width = 15),
+    left = example_decile == 3,
+    label_x = if_else(left, 0.04, 1.96),
+    leader_start = if_else(left, 0.04, 1.04),
+    leader_end = if_else(left, 0.96, 1.96),
+    label_hjust = if_else(left, 0, 1),
+    label = paste0(str_wrap(topic_name, width = 14),
                    "\nEffJ ", sprintf("%.1f", median_eff_j))
   )
 
+# Each gray point is one subfield (OpenAlex topic): the median of its
+# subfield-year EffJ values over its observed focal years, 2016-2023
+# (Full OpenAlex; at least 5 years and 200 focal lineages). Black bars are
+# the unweighted median of these subfield values within each field.
+# Example labels sit above a leader line so that they do not cross the violin.
 p1b <- ggplot(topic_medians, aes(x = 1, y = log2_median_eff_j)) +
-  geom_violin(fill = "#EFEFEF", colour = grey, linewidth = 0.40,
-              width = 0.26, scale = "width", trim = TRUE) +
-  geom_point(colour = grey, alpha = 0.32, size = 0.24,
-             position = position_jitter(width = 0.07, height = 0, seed = 20260830)) +
-  stat_summary(fun = median, geom = "crossbar", width = 0.17,
-               linewidth = 0.55, colour = ink) +
   geom_segment(
     data = highlight_topics,
     aes(x = leader_start, xend = leader_end, y = log2_median_eff_j,
         yend = log2_median_eff_j, colour = field),
     inherit.aes = FALSE, linewidth = 0.40, show.legend = FALSE
   ) +
+  geom_violin(fill = "#EFEFEF", colour = grey, linewidth = 0.40,
+              width = 0.17, scale = "width", trim = TRUE) +
+  geom_point(colour = grey, alpha = 0.32, size = 0.24,
+             position = position_jitter(width = 0.045, height = 0, seed = 20260830)) +
+  stat_summary(fun = median, geom = "crossbar", width = 0.13,
+               linewidth = 0.55, colour = ink) +
   geom_point(
     data = highlight_topics,
     aes(x = 1, y = log2_median_eff_j, fill = field),
-    shape = 21, size = 1.20, colour = "white", stroke = 0.20,
+    shape = 21, size = 1.30, colour = "white", stroke = 0.20,
     inherit.aes = FALSE, show.legend = FALSE
   ) +
   geom_text(
     data = highlight_topics,
-    aes(x = label_x, y = log2_median_eff_j, label = label,
+    aes(x = label_x, y = log2_median_eff_j + 0.18, label = label,
         hjust = label_hjust),
-    family = font_family, size = 2.55, lineheight = 0.92,
+    vjust = 0, family = font_family, size = 2.40, lineheight = 0.90,
     colour = ink, inherit.aes = FALSE
   ) +
   facet_wrap(~field, nrow = 3) +
+  coord_cartesian(clip = "off") +
   scale_colour_manual(values = field_colors, guide = "none") +
   scale_fill_manual(values = field_colors, guide = "none") +
   scale_x_continuous(limits = c(0.02, 1.98), breaks = NULL) +
   scale_y_continuous(
     breaks = c(2, 4, 6, 8, 10),
     labels = c("4", "16", "64", "256", "1,024"),
-    limits = c(1.4, 10.7)
+    limits = c(1.4, 11.3)
   ) +
-  labs(x = NULL, y = "Median EffJ across observed years (log2 scale)") +
+  labs(x = NULL, y = "Subfield EffJ: median of 2016–2023 values (log2 scale)") +
   theme_main() +
   theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
         panel.spacing = unit(0.65, "lines"),
@@ -482,7 +494,7 @@ cjr_rate_points <- cjr_descriptive %>%
     )
   )
 
-cjr_label_x <- max(cjr_descriptive$within_rate) * 1.22
+cjr_label_x <- max(cjr_descriptive$within_rate) * 1.32
 cjr_x_limit <- cjr_label_x + 5.5
 
 p1c <- ggplot(cjr_descriptive, aes(y = field)) +
@@ -496,11 +508,11 @@ p1c <- ggplot(cjr_descriptive, aes(y = field)) +
     size = 2.55
   ) +
   geom_text(
-    aes(x = across_rate - 0.35, label = sprintf("%.1f%%", across_rate)),
+    aes(x = across_rate - 0.85, label = sprintf("%.1f%%", across_rate)),
     hjust = 1, family = font_family, size = 2.55, colour = blue
   ) +
   geom_text(
-    aes(x = within_rate + 0.35, label = sprintf("%.1f%%", within_rate)),
+    aes(x = within_rate + 0.85, label = sprintf("%.1f%%", within_rate)),
     hjust = 0, family = font_family, size = 2.55, colour = orange
   ) +
   geom_text(
@@ -584,8 +596,9 @@ p1c_panel <- wrap_elements(
     plot_layout(heights = c(0.34, 1.00))
 )
 
-figure1 <- (free(p1a_sample, side = "l") / (p1b_panel | p1c_panel)) +
-  plot_layout(heights = c(0.48, 1.32)) +
+figure1 <- (free(p1a_sample, side = "l") /
+  ((p1b_panel | p1c_panel) + plot_layout(widths = c(1.07, 0.93)))) +
+  plot_layout(heights = c(0.56, 1.32)) +
   plot_annotation(tag_levels = "a", theme = tag_theme)
 save_main(figure1, "figure_1_design_and_effj", 170, 220)
 
@@ -841,17 +854,17 @@ p2b <- ggplot(topic_year, aes(x = log2_eff_j, y = connection_ratio)) +
   facet_wrap(~field, nrow = 2) +
   scale_colour_manual(values = field_colors) +
   scale_y_log10(
-    breaks = c(0.01, 0.03, 0.10, 0.30, 1, 3),
-    labels = c("0.01", "0.03", "0.10", "0.30", "1", "3"),
+    breaks = c(0.01, 0.1, 1),
+    labels = c("0.01", "0.1", "1"),
     limits = c(0.007, 5.5)
   ) +
   labs(x = "EffJ for the subfield and publication year (log2)",
-       y = "Cross-journal connection ratio (CJR)") +
+       y = "Cross-journal connection\nratio (CJR, log scale)") +
   theme_main() +
-  theme(plot.margin = margin(4, 5, 4, 11))
+  theme(plot.margin = margin(14, 5, 4, 11))
 
 comparison_labels <- c(
-  corresponding_author = "Same author at the\nsame institution",
+  corresponding_author = "Author\u2013institution",
   topic_year = "Within subfield\nacross years"
 )
 
@@ -882,7 +895,7 @@ p2c <- ggplot(pooled_main, aes(x = percent_change_for_effj_doubling, y = y_pos))
     y = NULL
   ) +
   theme_main() +
-  theme(plot.margin = margin(1, 5, 2, 5))
+  theme(plot.margin = margin(1, 5, 2, 5), strip.text = element_text(vjust = 0))
 
 field_main <- self_results %>%
   filter(analytic_field != "pooled") %>%
@@ -900,15 +913,16 @@ field_main <- self_results %>%
 p2d <- ggplot(field_main,
               aes(x = percent_change_for_effj_doubling, y = field_num, colour = field)) +
   geom_vline(xintercept = 0, colour = dark_grey, linewidth = 0.4) +
+  geom_label(aes(y = field_num + 0.40, label = estimate_label),
+             family = font_family, size = 2.45, colour = ink, fill = "white",
+             linewidth = 0, label.padding = unit(0.25, "mm")) +
   geom_errorbar(aes(xmin = ci_low_percent, xmax = ci_high_percent),
                 orientation = "y", width = 0, linewidth = 0.6) +
   geom_point(size = 2.1) +
-  geom_text(aes(y = field_num + 0.23, label = estimate_label),
-            family = font_family, size = 2.45, colour = ink) +
   facet_wrap(~comparison, nrow = 1) +
   scale_colour_manual(values = field_colors, guide = "none") +
   scale_y_continuous(breaks = seq_along(field_order), labels = rev(field_order),
-                     limits = c(0.65, 6.55)) +
+                     limits = c(0.65, 6.75)) +
   scale_x_continuous(
     limits = c(-26.0, 8.0), breaks = c(-24, -16, -8, 0, 8)
   ) +
@@ -918,14 +932,14 @@ p2d <- ggplot(field_main,
     title = "Field heterogeneity"
   ) +
   theme_main() +
-  theme(plot.margin = margin(2, 5, 2, 5))
+  theme(plot.margin = margin(2, 5, 2, 5), strip.text = element_text(vjust = 0))
 
 figure2 <- free(p2b, side = "l") /
   free(p2c, side = "l") /
   p2d +
-  plot_layout(heights = c(1.05, 0.36, 0.92)) +
+  plot_layout(heights = c(1.05, 0.36, 1.15)) +
   plot_annotation(tag_levels = "a", theme = tag_theme_figure2)
-save_main(figure2, "figure_2_connection_ratio_and_results", 160)
+save_main(figure2, "figure_2_connection_ratio_and_results", 172)
 
 # Figure 3: graph definition and estimates for later uptake of early work.
 handoff <- read_csv(
@@ -934,38 +948,17 @@ handoff <- read_csv(
 ) %>%
   filter(universe == "full")
 
-subfield_panel <- read_parquet(
-  "results/cumulative_handoff/cumulative_handoff_subfield_panel.parquet",
-  as_data_frame = TRUE
-) %>%
-  filter(universe == "full")
-
-subfield_unique <- subfield_panel %>%
-  distinct(analytic_field, topic_year_id, early_coordination_gap)
-subfield_sd <- bind_rows(
-  subfield_unique %>%
-    summarise(analytic_field = "pooled", exposure_sd = sd(early_coordination_gap)),
-  subfield_unique %>%
-    group_by(analytic_field) %>%
-    summarise(exposure_sd = sd(early_coordination_gap), .groups = "drop")
-)
-
 family_effects <- read_csv(
-  "results/cumulative_handoff/later_uptake_cross_share_results.csv",
+  "manuscript/20260913_JASIST_journal_structure/later_uptake_estimates_0913.csv",
   show_col_types = FALSE
 ) %>%
-  filter(
-    universe == "full",
-    cohort == "2015-2021",
-    specification ==
-      "Total early ties and cross-versus-within opportunities"
-  ) %>%
+  filter(universe == "full", cohort == "2015-2021") %>%
   mutate(
-    effect = later_uptake_change_percent_for_odds_doubling,
+    effect = effect_percent_for_odds_doubling,
     lower = confidence_low,
     upper = confidence_high,
     field = factor(clean_field(analytic_field), levels = rev(c("Pooled", field_order))),
-    estimate_label = sprintf("%.1f [%.1f, %.1f]", effect, lower, upper)
+    estimate_label = sprintf("%.2f [%.2f, %.2f]", effect, lower, upper)
   )
 
 subfield_effects <- handoff %>%
@@ -974,13 +967,12 @@ subfield_effects <- handoff %>%
     analytic_field %in% c("pooled", "biology", "chemistry", "geology",
                           "materials_science", "medicine", "physics")
   ) %>%
-  left_join(subfield_sd, by = "analytic_field") %>%
   mutate(
-    effect = percent_change_per_one_sd_early_coordination_gap,
-    lower = 100 * (exp((estimate_per_log_gap - 1.96 * standard_error) * exposure_sd) - 1),
-    upper = 100 * (exp((estimate_per_log_gap + 1.96 * standard_error) * exposure_sd) - 1),
+    effect = 100 * expm1(log(2) * estimate_per_log_gap),
+    lower = 100 * expm1(log(2) * (estimate_per_log_gap - 1.96 * standard_error)),
+    upper = 100 * expm1(log(2) * (estimate_per_log_gap + 1.96 * standard_error)),
     field = factor(clean_field(analytic_field), levels = rev(c("Pooled", field_order))),
-    estimate_label = sprintf("%.1f [%.1f, %.1f]", effect, lower, upper)
+    estimate_label = sprintf("%.2f [%.2f, %.2f]", effect, lower, upper)
   )
 
 p3a <- ggplot() +
@@ -1036,7 +1028,9 @@ p3a <- ggplot() +
   coord_cartesian(xlim = c(0.18, 6.75), ylim = c(0.02, 3.82), clip = "off") +
   theme_void(base_family = font_family)
 
-# Revised Figure 3a: both within- and different-journal later uptake are explicit.
+# Revised Figure 3a: both within- and cross-journal later uptake are explicit.
+# Windows: early follow-ons appear in calendar years y to y+2 (y = focal year,
+# so the early window includes the focal year) and later follow-ons in y+3 to y+4.
 p3a <- ggplot() +
   annotate("rect", xmin = 1.10, xmax = 5.85, ymin = 2.62, ymax = 3.30,
            fill = "#FFF2E8", colour = NA) +
@@ -1047,51 +1041,53 @@ p3a <- ggplot() +
   annotate("text", x = 5.98, y = c(2.96, 2.06, 1.16),
            label = c("Journal A", "Journal B", "Journal C"),
            hjust = 0, family = font_family, fontface = "bold", size = 3.00) +
-  annotate("point", x = 0.55, y = 2.06, shape = 22, size = 5.4,
+  annotate("point", x = 0.55, y = 2.06, shape = 22, size = 8.6,
            fill = "white", colour = ink, stroke = 0.6) +
-  annotate("text", x = 0.55, y = 2.09, label = "P0",
-           family = font_family, fontface = "bold", size = 3.00) +
-  annotate("text", x = 0.55, y = 0.55, label = "year 0",
-           family = font_family, size = 2.75) +
+  annotate("text", x = 0.55, y = 2.06, label = "P0",
+           family = font_family, fontface = "bold", size = 2.60) +
+  annotate("text", x = 0.55, y = 1.62, label = "focal paper\nyear y",
+           family = font_family, size = 2.45, lineheight = 0.92, vjust = 1) +
   annotate("point", x = c(1.85, 2.45, 3.05), y = c(2.96, 2.06, 1.16),
-           shape = 21, size = 3.8, fill = "white", colour = ink, stroke = 0.5) +
+           shape = 21, size = 7.4, fill = "white", colour = ink, stroke = 0.5) +
   annotate("text", x = c(1.85, 2.45, 3.05), y = c(2.96, 2.06, 1.16),
            label = c("E1", "E2", "E3"), family = font_family,
-           fontface = "bold", size = 2.60) +
-  annotate("segment", x = c(1.79, 2.39, 2.99), y = c(2.93, 2.06, 1.18),
-           xend = 0.64, yend = 2.06,
+           fontface = "bold", size = 2.30) +
+  annotate("segment", x = c(1.744, 2.335, 2.938), y = c(2.887, 2.06, 1.2),
+           xend = c(0.666, 0.676, 0.673), yend = c(2.14, 2.06, 2.016),
            arrow = arrow(length = unit(1.1, "mm"), type = "closed"),
            colour = dark_grey, linewidth = 0.3) +
-  annotate("segment", x = 2.39, xend = 1.93, y = 2.10, yend = 2.91,
+  annotate("segment", x = 2.366, xend = 1.934, y = 2.186, yend = 2.834,
            arrow = arrow(length = unit(1.3, "mm"), type = "closed"),
            colour = blue, linewidth = 0.85) +
-  annotate("text", x = 2.30, y = 3.55, label = "early across-journal citation",
+  annotate("text", x = 2.30, y = 3.55, label = "early citation across journal boundaries",
            family = font_family, size = 2.90, colour = blue, fontface = "bold") +
   annotate("point", x = c(4.55, 5.15), y = c(2.06, 2.96),
-           shape = 21, size = 4.0, fill = "white", colour = ink, stroke = 0.5) +
+           shape = 21, size = 7.4, fill = "white", colour = ink, stroke = 0.5) +
   annotate("text", x = c(4.55, 5.15), y = c(2.06, 2.96),
            label = c("L1", "L2"), family = font_family,
-           fontface = "bold", size = 2.60) +
-  annotate("segment", x = 4.47, xend = 2.54, y = 2.06, yend = 2.06,
+           fontface = "bold", size = 2.30) +
+  annotate("segment", x = 4.435, xend = 2.565, y = 2.06, yend = 2.06,
            arrow = arrow(length = unit(1.3, "mm"), type = "closed"),
            colour = orange, linewidth = 0.9) +
-  annotate("curve", x = 5.08, y = 2.92, xend = 2.53, yend = 2.12,
+  annotate("curve", x = 5.038, y = 2.923, xend = 2.562, yend = 2.097,
            curvature = 0.16,
            arrow = arrow(length = unit(1.3, "mm"), type = "closed"),
            colour = green, linewidth = 0.9) +
   annotate("text", x = 4.10, y = 1.72, label = "within-journal uptake",
            family = font_family, size = 2.75, colour = orange, fontface = "bold") +
-  annotate("text", x = 4.60, y = 3.55, label = "different-journal uptake",
+  annotate("text", x = 4.60, y = 3.55, label = "cross-journal uptake",
            family = font_family, size = 2.75, colour = green, fontface = "bold") +
-  annotate("text", x = 3.85, y = 0.66,
+  annotate("text", x = 4.05, y = 0.66,
            label = "Later uptake: a later paper cites early follow-on work\nAny-journal uptake counts either colored arrow",
            family = font_family, size = 2.80, lineheight = 0.95) +
-  annotate("segment", x = 0.35, xend = 5.55, y = 0.32, yend = 0.32,
+  annotate("segment", x = 0.30, xend = 5.75, y = 0.32, yend = 0.32,
            arrow = arrow(length = unit(1.2, "mm"), type = "closed"),
            colour = ink, linewidth = 0.35) +
-  annotate("text", x = 2.45, y = 0.08, label = "early papers: years 1-3",
+  annotate("segment", x = c(0.30, 3.40, 5.55), xend = c(0.30, 3.40, 5.55),
+           y = 0.25, yend = 0.39, colour = ink, linewidth = 0.35) +
+  annotate("text", x = 1.85, y = 0.10, label = "early follow-ons: years y to y+2",
            family = font_family, size = 2.80) +
-  annotate("text", x = 4.88, y = 0.08, label = "later papers: years 4-5",
+  annotate("text", x = 4.475, y = 0.10, label = "later follow-ons: years y+3 to y+4",
            family = font_family, size = 2.80) +
   coord_cartesian(xlim = c(0.18, 6.75), ylim = c(-0.05, 3.82), clip = "off") +
   theme_void(base_family = font_family)
@@ -1126,18 +1122,18 @@ plot_handoff <- function(data, color, title_text, axis_text, x_limits, x_breaks)
 p3b <- plot_handoff(
   family_effects,
   blue,
-  "Later papers citing early work",
-  "Estimated change (%) when early cross-versus-within\ncitation odds double",
+  "Later papers citing\nearly work",
+  "Estimated change (%) when early\ncross-versus-within citation odds double",
   c(-0.1, 3.1),
   c(0, 1, 2, 3)
 )
 p3c <- plot_handoff(
   subfield_effects,
   green,
-  "Later citations crossing journals",
-  "Estimated change (%) when early CJR is\none standard deviation higher",
-  c(-1.5, 10.5),
-  c(0, 2, 4, 6)
+  "Later uptake across versus\nwithin journals",
+  "Estimated change (%)\nwhen early CJR doubles",
+  c(-2.5, 13.5),
+  c(0, 4, 8, 12)
 )
 
 figure3 <- p3a / (p3b | p3c) +

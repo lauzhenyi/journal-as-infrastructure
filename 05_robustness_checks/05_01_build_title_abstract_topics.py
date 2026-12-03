@@ -33,7 +33,6 @@ RANDOM_SEED = 20260826
 N_FEATURES = 32768
 N_CLUSTERS = 256
 FIT_PER_FIELD = 20000
-ASSIGNMENT_MODULUS = 4
 MIN_CLUSTER_YEAR_ARTICLES = 200
 
 FIELDS = (
@@ -129,7 +128,6 @@ assignment_query = f"""
     )
     SELECT work_id, publication_year, analytic_field, document_text
     FROM candidates
-    WHERE HASH(work_id || ':assign:{RANDOM_SEED}') % {ASSIGNMENT_MODULUS} = 0
     ORDER BY publication_year, work_id
 """
 
@@ -183,7 +181,7 @@ metadata = {
     "n_features": N_FEATURES,
     "n_clusters": N_CLUSTERS,
     "fit_per_field": FIT_PER_FIELD,
-    "assignment_modulus": ASSIGNMENT_MODULUS,
+    "assignment_population": "All eligible source articles; no sampling at assignment",
     "minimum_cluster_year_articles": MIN_CLUSTER_YEAR_ARTICLES,
     "training_rows": int(len(fit_frame)),
     "assigned_rows": int(assigned_rows),

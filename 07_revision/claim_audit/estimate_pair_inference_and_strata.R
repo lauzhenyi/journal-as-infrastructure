@@ -94,6 +94,13 @@ add_model <- function(model, x, label, include_four_way = FALSE) {
   z <- influence(model, x)
   v <- variance(z)
   if (include_four_way) {
+    # NOT REPORTED. With this variable order, fixest's four-way clustering
+    # effectively drops the focal-topic dimension: the standard error equals
+    # the version without topic (reversing the order gives roughly the
+    # topic-only value). The "four_way" row is therefore an artefact and is not
+    # used in the manuscript or response letter. The reported intervals are the
+    # "topic" (topic-only) and "topic_and_dyadic" (topic plus shared-article
+    # dyadic) rows computed by variance() above. Logic left unchanged.
     v <- c(v, four_way = vcov(model, ~focal_topic_id + focal_work_id + dyad + later_work_id)[term, term])
   }
   stopifnot(all(v > 0))

@@ -211,7 +211,7 @@ if (audit_mode == "publishers") {
   fit_panel <- function(x, removal = "singleton") {
     fepois(formula, data = x, offset = ~log(possible_pairs), vcov = ~topic_id, fixef.rm = removal, notes = FALSE)
   }
-  for (tag in c("core_sources", "core_publications", "exclude_mdpi_frontiers", "exclude_five_largest_oa_publishers")) {
+  for (tag in c("core_sources", "core_publications", "exclude_mdpi")) {
     restricted <- as.data.table(read_parquet(file.path(data_directory, paste0(tag, "_panel.parquet"))))
     restricted[, `:=`(is_cross_journal = 1L - as.integer(same_journal), pair_type = fifelse(same_journal, "within", "cross"),
                      panel_id = paste(analytic_field, publication_year, topic_id), field_year_id = paste(analytic_field, publication_year))]

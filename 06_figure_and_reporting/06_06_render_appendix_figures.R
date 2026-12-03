@@ -14,7 +14,7 @@ suppressPackageStartupMessages({
 })
 
 result_dir <- "results/direct_outcome_gap"
-figure_dir <- file.path(result_dir, "figures", "appendix")
+figure_dir <- Sys.getenv("JASIST_FIGURE_DIRECTORY", file.path(result_dir, "figures", "appendix"))
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 
 font_family <- "Arial"
@@ -25,7 +25,7 @@ green <- "#009E73"
 dark_grey <- "#666666"
 
 field_order <- c(
-  "Biology", "Chemistry", "Geology", "Materials science", "Medicine", "Physics"
+  "Biology", "Chemistry", "Geology", "Materials Science", "Medicine", "Physics"
 )
 
 clean_field <- function(x) {
@@ -34,7 +34,7 @@ clean_field <- function(x) {
     biology = "Biology",
     chemistry = "Chemistry",
     geology = "Geology",
-    materials_science = "Materials science",
+    materials_science = "Materials Science",
     medicine = "Medicine",
     physics = "Physics"
   )
@@ -91,8 +91,8 @@ save_appendix <- function(plot, stem, height_mm) {
 }
 
 comparison_labels <- c(
-  corresponding_author = "Same author at the\nsame institution",
-  topic_year = "Within subfield across years"
+  corresponding_author = "Author–institution",
+  topic_year = "Same subfield and year"
 )
 
 percent_ci_from_log <- function(effect, standard_error) {
@@ -104,13 +104,15 @@ percent_ci_from_log <- function(effect, standard_error) {
 }
 
 # Figure S1a: test whether same-author citations explain the pooled CJR result.
+s1a_labels <- comparison_labels
+s1a_labels[["topic_year"]] <- "Within subfield across years"
 s1a_data <- read_csv(
   file.path(result_dir, "self_citation_sensitivity_results.csv"),
   show_col_types = FALSE
 ) %>%
   filter(universe == "full", analytic_field == "pooled") %>%
   mutate(
-    comparison = factor(comparison_labels[model_level], levels = comparison_labels),
+    comparison = factor(s1a_labels[model_level], levels = s1a_labels),
     sensitivity_label = recode(
       sensitivity,
       all_ties = "All citations",
@@ -203,6 +205,14 @@ s1b <- ggplot(s1b_data,
 
 # Figure S1c: decompose the CJR result into within- and across-journal rates.
 # The across-journal outcome contains no journal self-citations by construction.
+# Use the same reference rates for both sets of estimates.
+reference_rates <- read_csv(
+  "revision/analysis/citation_rate_components.csv", show_col_types = FALSE
+) %>%
+  filter(sample == "original_openalex", specification == "baseline",
+         outcome %in% c("within", "across"))
+reference_rates <- setNames(reference_rates$reference_rate, reference_rates$outcome)
+
 s1c_data <- read_csv(
   "results/six_field_analysis/researcher_portfolio_windows_fe_results.csv",
   show_col_types = FALSE
@@ -232,30 +242,34 @@ s1c_data <- read_csv(
       ))
     ),
     row_number = as.numeric(row_label),
-    lower = estimate_doubling - 1.96 * standard_error_doubling,
-    upper = estimate_doubling + 1.96 * standard_error_doubling,
-    estimate_label = sprintf("%.2f [%.2f, %.2f]",
-                             estimate_doubling, lower, upper)
+    reference_rate = unname(reference_rates[
+      recode(outcome, portfolio_within_journal_tie_density_pp = "within",
+             portfolio_cross_journal_tie_density_pp = "across")
+    ]),
+    effect_percent = estimate_doubling / reference_rate,
+    lower = (estimate_doubling - 1.96 * standard_error_doubling) / reference_rate,
+    upper = (estimate_doubling + 1.96 * standard_error_doubling) / reference_rate,
+    estimate_label = sprintf("%+.2f%% [%+.2f, %+.2f]",
+                             effect_percent, lower, upper)
   )
 
-s1c <- ggplot(s1c_data, aes(x = estimate_doubling, y = row_number, colour = boundary)) +
+s1c <- ggplot(s1c_data, aes(x = effect_percent, y = row_number, colour = boundary)) +
   geom_vline(xintercept = 0, colour = dark_grey, linewidth = 0.4) +
   geom_errorbar(aes(xmin = lower, xmax = upper), orientation = "y",
                 width = 0, linewidth = 0.7) +
   geom_point(size = 2.2) +
-  geom_text(aes(y = row_number + 0.19, label = estimate_label),
+  geom_text(aes(y = row_number + 0.52, label = estimate_label),
             family = font_family, size = 2.40, colour = ink) +
   scale_colour_manual(values = c("Within journal" = orange, "Across journals" = green),
                       guide = "none") +
   scale_y_continuous(
     breaks = seq_along(levels(s1c_data$row_label)),
     labels = levels(s1c_data$row_label),
-    limits = c(0.65, 6.55)
+    limits = c(0.65, 6.85)
   ) +
-  scale_x_continuous(limits = c(-0.45, 0.82),
-                     breaks = c(-0.4, 0, 0.4, 0.8)) +
+  scale_x_continuous(limits = c(-6.6, 5.3), breaks = seq(-6, 4, 2)) +
   labs(
-    x = "Citation-rate change when EffJ doubles (percentage points)",
+    x = "Percent change in citation rate when EffJ doubles",
     y = NULL,
     title = "Within-journal increase and across-journal decrease",
     subtitle = "Across-journal estimates contain no journal self-citations"
@@ -266,6 +280,7 @@ figure_s1 <- s1a / s1b / s1c +
   plot_layout(heights = c(0.78, 0.68, 0.68)) +
   plot_annotation(tag_levels = "a", theme = tag_theme)
 save_appendix(figure_s1, "figure_s1_self_citation_full_openalex", 180)
+if ("--s1-only" %in% commandArgs(trailingOnly = TRUE)) quit(save = "no")
 
 # Figure S2a: mutually exclusive primary labels versus a text-only taxonomy.
 s2a_data <- read_csv(

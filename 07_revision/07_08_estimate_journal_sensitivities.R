@@ -29,7 +29,7 @@ fit_topic<-function(x,exposure='log_eff_j',family=FALSE){
  fepois(as.formula(paste('tie_count~is_cross_journal:',exposure,'+',ctx,'|',fe)),data=x,offset=~log_possible_pairs,
   vcov=~topic_id,fixef.rm='perfect_fit',notes=TRUE)
 }
-if(!timing_only)for(tag in c('core_sources','exclude_mdpi_frontiers','exclude_five_largest_oa_publishers')){
+if(!timing_only)for(tag in c('core_sources','exclude_mdpi')){
  d<-as.data.table(read_parquet(file.path(D,paste0(tag,'_panel.parquet'))))
  d[,`:=`(is_cross_journal=1-as.integer(same_journal),pair_type=ifelse(same_journal,'within','cross'))]
  d<-prep(d[possible_pairs>0])

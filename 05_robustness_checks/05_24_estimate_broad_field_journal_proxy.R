@@ -9,7 +9,7 @@ suppressPackageStartupMessages({
   library(splines)
 })
 
-setFixest_nthreads(8)
+setFixest_nthreads(3)
 
 arguments <- commandArgs(trailingOnly = TRUE)
 project_root <- if (length(arguments) >= 1L) arguments[[1]] else "."
@@ -87,15 +87,20 @@ base_roster <- journal_counts[
     !source_id %in% excluded_conference_sources
 ]
 
-pairs <- as.data.table(read_parquet(pair_path))[universe == "full"]
+source(file.path(project_root, "revision/analysis/claim_audit/read_pair_sample.R"))
+thresholds <- c(1.5, 2.0, 2.5, 3.0)
+eligible_journals <- base_roster[effective_fields >= min(thresholds), source_id]
+pairs <- open_dataset(pair_path) |>
+  dplyr::filter(universe == "full",
+                later_source_id %in% eligible_journals | earlier_source_id %in% eligible_journals) |>
+  dplyr::select(dplyr::all_of(c(pair_model_columns, "later_source_id", "earlier_source_id"))) |>
+  as.data.frame() |>
+  setDT()
+message("Eligible opportunities at the lowest threshold: ", nrow(pairs))
 pairs[, `:=`(
-  later_publication_year = as.character(as.integer(format(later_date, "%Y"))),
-  focal_work_id = as.character(focal_work_id),
-  focal_topic_id = as.character(focal_topic_id),
+  later_publication_year = year(later_date),
   log_date_distance = log1p(publication_date_distance_days)
 )]
-
-thresholds <- c(1.5, 2.0, 2.5, 3.0)
 
 fit_threshold <- function(threshold) {
   roster <- base_roster[effective_fields >= threshold]
@@ -114,8 +119,11 @@ fit_threshold <- function(threshold) {
     data = sample_data,
     vcov = ~focal_topic_id,
     fixef.rm = "perfect_fit",
+    mem.clean = TRUE,
     notes = FALSE
   )
+  stopifnot(isTRUE(model$convStatus))
+  message("Finished the estimate for ", threshold, " effective fields, using ", nobs(model), " opportunities")
 
   term <- intersect(
     c(
@@ -138,7 +146,7 @@ fit_threshold <- function(threshold) {
     ),
     model_observations = nobs(model),
     estimand = paste(
-      "Percent change in reciprocal CJR for an EffJ doubling among pairs",
+      "Percent change in CJR for an EffJ doubling among pairs",
       "with at least one endpoint in the proxy-journal roster"
     ),
     cjr_change_percent_for_effj_doubling =

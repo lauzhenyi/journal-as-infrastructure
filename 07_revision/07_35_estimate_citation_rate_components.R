@@ -66,10 +66,22 @@ estimate_components <- function(data) {
   }))
   list(
     estimates = estimates,
+    reference_rates = c(across = sum(across$tie_count) / sum(across$possible_pairs),
+                        within = sum(within$tie_count) / sum(within$possible_pairs)),
     groups = nrow(within),
     opportunities = sum(retained$possible_pairs),
     topics = uniqueN(within$topic_id)
   )
+}
+
+# Standardize at the observed rate for each boundary in the estimation sample.
+# Hold that reference rate fixed for the interval. CJR is a ratio, not a rate.
+add_percentage_points <- function(estimates, reference_rates) {
+  estimates[, reference_rate := unname(reference_rates[outcome])]
+  estimates[, `:=`(effect_pp = reference_rate * effect_percent,
+                   confidence_low_pp = reference_rate * confidence_low,
+                   confidence_high_pp = reference_rate * confidence_high)]
+  estimates
 }
 
 run_sample <- function(path, sample_name) {
@@ -106,7 +118,7 @@ run_sample <- function(path, sample_name) {
     subfields = fit$topics,
     bootstrap_draws = bootstrap_draws
   )]
-  fit$estimates
+  add_percentage_points(fit$estimates, fit$reference_rates)
 }
 
 results <- rbindlist(Map(run_sample, input_paths, names(input_paths)))

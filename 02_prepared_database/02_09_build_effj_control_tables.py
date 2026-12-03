@@ -3,12 +3,19 @@
 
 from __future__ import annotations
 
+import os
 import time
 
 import duckdb
 
 
-DATABASE_PATH = "/private/tmp/journal_structure_six.duckdb"
+# Set JOURNAL_STRUCTURE_DATABASE to the prepared DuckDB; the default is the
+# archived location used by the stage 07 builders.
+DATABASE_PATH = os.environ.get(
+    "JOURNAL_STRUCTURE_DATABASE",
+    "/Volumes/Extreme SSD/RA/computational_sociology/"
+    "journal_structure_2026aug_six/journal_structure_six.duckdb",
+)
 connection = duckdb.connect(DATABASE_PATH)
 connection.execute("SET threads=8")
 connection.execute("SET memory_limit='32GB'")

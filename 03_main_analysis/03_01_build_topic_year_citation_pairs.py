@@ -10,9 +10,12 @@ import time
 import duckdb
 
 
+# Set JOURNAL_STRUCTURE_DATABASE to the prepared DuckDB; the default is the
+# archived location used by the stage 07 builders.
 DATABASE_PATH = os.environ.get(
     "JOURNAL_STRUCTURE_DATABASE",
-    "/private/tmp/journal_structure_six.duckdb",
+    "/Volumes/Extreme SSD/RA/computational_sociology/"
+    "journal_structure_2026aug_six/journal_structure_six.duckdb",
 )
 OUTPUT_DIRECTORY = Path("results/direct_outcome_gap")
 OUTPUT_DIRECTORY.mkdir(parents=True, exist_ok=True)

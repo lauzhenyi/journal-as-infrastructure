@@ -3,6 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import os
 import time
 import sys
 import duckdb
@@ -13,7 +14,11 @@ spill = TemporaryDirectory(prefix='journal_sensitivity_', dir='/private/tmp')
 c=duckdb.connect(str(D/'sensitivity.duckdb'));c.execute("SET threads=4;SET memory_limit='10GB';SET preserve_insertion_order=false")
 c.execute(f"SET temp_directory='{spill.name}'; SET max_temp_directory_size='64GB'")
 c.execute(f"ATTACH '{D}/journal_analysis.duckdb' AS p (READ_ONLY)")
-c.execute("ATTACH '/Volumes/Extreme SSD/RA/computational_sociology/journal_structure_2026aug_six/journal_structure_six.duckdb' AS original (READ_ONLY)")
+original = os.environ.get(
+    'JOURNAL_STRUCTURE_DATABASE',
+    '/Volumes/Extreme SSD/RA/computational_sociology/journal_structure_2026aug_six/journal_structure_six.duckdb',
+)
+c.execute(f"ATTACH '{original}' AS original (READ_ONLY)")
 def stage(name,q):
     start=time.time();c.execute(f'CREATE OR REPLACE TABLE {name} AS {q}')
     print(name,c.execute(f'SELECT count(*) FROM {name}').fetchone()[0],round(time.time()-start,1),flush=True)
@@ -61,12 +66,8 @@ if '--pairs-only' not in sys.argv:
     print('Half samples complete',flush=True)
 
     # Restrict focal and follow-on sources jointly, then recompute family eligibility and EffJ.
-    pubs=c.execute("SELECT publisher,count(*) n FROM p.articles WHERE universe='full' AND source_is_oa AND publisher IS NOT NULL GROUP BY publisher ORDER BY n DESC LIMIT 5").fetchdf()
-    pubs.to_csv(O/'high_volume_oa_publishers.csv',index=False)
-    top=','.join("'"+x.replace("'","''")+"'" for x in pubs.publisher)
     variants={'core_sources':'coalesce(is_core,false)',
-     'exclude_mdpi_frontiers':"coalesce(publisher,'') NOT IN ('MDPI AG','Frontiers Media SA')",
-     'exclude_five_largest_oa_publishers':f"coalesce(publisher,'') NOT IN ({top})"}
+     'exclude_mdpi':"coalesce(publisher,'') <> 'MDPI AG'"}
     for tag,predicate in variants.items():
         stage(tag+'_articles',f'SELECT * FROM p.articles WHERE {predicate}')
         # Sources can be outside the six-field focal population.
