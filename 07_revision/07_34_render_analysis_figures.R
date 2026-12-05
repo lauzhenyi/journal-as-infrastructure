@@ -65,8 +65,8 @@ specification <- function(item) {
         r <- combine(row(main_rows("Common topic-year cells | earlier shares focal journal = 0"),"Earlier paper outside focal journal"),row(main_rows("Common topic-year cells | earlier shares focal journal = 1"),"Earlier paper in focal journal"),row(main_rows("Neither follow-on shares the focal journal"),"Both papers outside focal journal"))
     } else if (item == "10") {
         d <- read_result("temporal_results.csv"); z <- read_result("claim_audit/placebo_lead_contrasts.csv"); r <- NULL
-        for(h in c(3,4,5)) r <- rbind(r,row(choose(d,universe="full",specification="Context-adjusted joint",lead_or_horizon=h,term="is_cross_journal:lead_log_eff_j"),paste0("t+",h),"Separate later years"))
-        for(h in c(1,3,4,5)) r <- rbind(r,row(choose(z,universe="full",contrast=paste0("Lead t+",h)),paste0("t+",h),"Common cohorts",colour="#A43F26"))
+        for(h in c(3,4,5)) r <- rbind(r,row(choose(d,universe="full",specification="Context-adjusted joint",lead_or_horizon=h,term="is_cross_journal:lead_log_eff_j"),paste0("y+",h),"Separate later years"))
+        for(h in c(1,3,4,5)) r <- rbind(r,row(choose(z,universe="full",contrast=paste0("Lead t+",h)),paste0("y+",h),"Common cohorts",colour="#A43F26"))
     } else if (item == "11") {
         d <- read_result("claim_audit/follow_on_timing_and_topic.csv")
         r <- combine(row(sens("Family timing log_eff_j"),"Focal-year EffJ"),row(sens("Family timing leaveout_log_eff_j"),"Focal-year EffJ, leave lineage out",colour="#A43F26"),row(choose(d,exposure="followon_log_eff_j"),"Follow-on-year EffJ"),row(choose(d,exposure="leaveout_followon_log_eff_j"),"Follow-on-year EffJ, leave lineage out",colour="#A43F26"))
