@@ -15,6 +15,12 @@
 #   cell_within:          subfield-year FE + Mundlak term + field-year x SJ FE
 #   cell_within_later:    cell_within + later-publication-year FE
 #   cell_within_later_nz: cell_within_later on lineages with at least one citation
+#   exact*:               focal-paper + later-year FE + subfield x SJ FE
+#                         + field-year x SJ FE (the fixed effects themselves)
+#   cell_main_later, cell_main_later_nz: cell_main + later-year FE (+ cited lineages)
+# Table S10 reports the direct fixed-effects fits: exact, exact_controls,
+# exact_context, exact_context_controls (panel A) and cell_main, cell_main_later,
+# cell_main_later_nz, exact (panel B). The Mundlak specs are kept for comparison.
 # Usage: Rscript estimate_pair_within_subfield.R SPEC, with SPEC one of
 #   pooled, pooled_controls, within, within_controls, within_context,
 #   within_context_controls, cell_main, cell_within, cell_within_later,
@@ -64,9 +70,14 @@ cat("rows:", nrow(d), "\n"); gc()
 
 rhs <- "same_journal + same_journal:openalex_log_eff_j"
 fe <- "focal_work_id + later_publication_year"
-if (spec == "cell_main") {
+if (grepl("^cell_main", spec)) {
   fe <- paste("focal_topic_id^focal_publication_year",
+              if (grepl("later", spec)) "+ later_publication_year" else "",
               "+ focal_topic_id^same_journal",
+              "+ analytic_field^focal_publication_year^same_journal")
+} else if (grepl("^exact", spec)) {
+  # Subfield x same-journal fixed effects estimated directly (no Mundlak term).
+  fe <- paste(fe, "+ focal_topic_id^same_journal",
               "+ analytic_field^focal_publication_year^same_journal")
 } else if (grepl("^cell_within", spec)) {
   rhs <- paste(rhs, "+ same_journal:effj_subfield_mean")
