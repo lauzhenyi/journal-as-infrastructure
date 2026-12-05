@@ -124,11 +124,11 @@ p_path <- ggplot() +
     "text",
     x = c(0.94, 3.42, 5.87), y = 1.74,
     label = c(
-      "Journal spread\n(EffJ)",
+      "Journal\ndispersion\n(EffJ)",
       "Early CJR\nyears y to y+2",
       "Later uptake across\nvs. within journals\nyears y+3 to y+4"
     ),
-    family = font_family, fontface = "bold", size = c(3.45, 3.25, 3.00), lineheight = 0.95
+    family = font_family, fontface = "bold", size = c(3.25, 3.25, 3.00), lineheight = 0.95
   ) +
   annotate(
     "segment", x = 1.82, xend = 2.54, y = 1.74, yend = 1.74,
@@ -141,7 +141,7 @@ p_path <- ggplot() +
   annotate(
     "text", x = 2.18, y = 2.72,
     label = sprintf(
-      "EffJ doubles\nearly CJR %.2f%%",
+      "Doubling of EffJ\nassociated with\nearly CJR %.2f%%",
       point$early_cjr_change_percent_per_effj_doubling
     ),
     family = font_family, size = 3.10, colour = blue,
@@ -150,7 +150,7 @@ p_path <- ggplot() +
   annotate(
     "text", x = 4.64, y = 2.72,
     label = sprintf(
-      "Early CJR doubles\nlater uptake across vs. within journals\n+%.2f%%",
+      "Doubling of early CJR associated with\nlater uptake across vs. within journals\n+%.2f%%",
       transform_percent(point$b_early_log_cjr_to_later_cross_boundary)
     ),
     family = font_family, size = 2.95, colour = blue,
@@ -210,7 +210,7 @@ p_forest <- ggplot(forest_data, aes(x = estimate, y = effect_label)) +
   ) +
   scale_x_continuous(limits = c(-3.35, 0.35), breaks = c(-3, -2, -1, 0)) +
   labs(
-    x = "Change in the ratio of later uptake across versus\nwithin journals when EffJ doubles (%)",
+    x = "Change in the ratio of later uptake across versus\nwithin journals for a doubling of EffJ (%)",
     y = NULL
   ) +
   theme_classic(base_size = 10.8, base_family = font_family) +

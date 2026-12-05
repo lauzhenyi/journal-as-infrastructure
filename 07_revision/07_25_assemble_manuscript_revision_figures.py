@@ -125,7 +125,7 @@ s2a <- ggplot(a,aes(x=effect,y=y_pos)) +
   facet_wrap(~comparison,nrow=1) +
   scale_y_continuous(breaks=seq_along(assignment_levels),labels=assignment_labels,limits=c(0.58,5.60)) +
   scale_x_continuous(limits=c(-13,1.5),breaks=c(-12,-8,-4,0)) +
-  labs(x="Percent change in CJR when EffJ doubles",y=NULL,title="OpenAlex topics and independent text clusters") + theme_appendix()
+  labs(x="Percent change in CJR when EffJ doubles",y=NULL,title="OpenAlex topics and text clusters") + theme_appendix()
 b <- read_csv(args[4],show_col_types=FALSE) %>%
   mutate(comparison=factor(comparison_labels[design],levels=comparison_labels),
     excluded=str_starts(scope,"exclude_"),field=clean_field(str_remove(scope,"^exclude_")),
